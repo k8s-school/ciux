@@ -12,13 +12,18 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// release is true to tag a final release instead of a release candidate
+var release bool
+
 // tagCmd represents the tag command
 var tagCmd = &cobra.Command{
 	Use:     "tag repository_path",
 	Aliases: []string{"rel"},
 	Short:   "Create a versioned tag for a git repository and push it",
 	Long: `Create the next release candidate tag on the HEAD of a git repository,
-and push it to the origin remote. With --dry-run, only print the commands.`,
+and push it to the origin remote. With --release, create the final release tag
+instead: v1.2.3 after v1.2.3-rc1 (on the same commit or a later one), or after
+v1.2.2. With --dry-run, only print the commands.`,
 	Args: cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		repositoryPath := internal.AbsPath(args[0])
@@ -27,8 +32,12 @@ and push it to the origin remote. With --dry-run, only print the commands.`,
 
 		rev, err := git.GetHeadRevision()
 		internal.FailOnError(err)
-		internal.FailOnError(checkTaggable(rev))
-		newTag, err := rev.UpgradeTag()
+		internal.FailOnError(checkTaggable(rev, release))
+		nextTag := rev.UpgradeTag
+		if release {
+			nextTag = rev.ReleaseTag
+		}
+		newTag, err := nextTag()
 		internal.FailOnError(err)
 
 		tagArgs := []string{"tag", "-a", "-m", "Release " + newTag, newTag}
@@ -73,12 +82,16 @@ func shellJoin(args []string) string {
 }
 
 // checkTaggable returns an error if HEAD must not get a new release tag:
-// it has uncommitted changes, or it is already tagged
-func checkTaggable(rev *internal.GitRevision) error {
+// it has uncommitted changes, or it is already tagged. A release can be tagged
+// on its release candidate.
+func checkTaggable(rev *internal.GitRevision, release bool) error {
 	if rev.Dirty {
 		return fmt.Errorf("repository has uncommitted changes, commit them before tagging")
 	}
 	if rev.Tag != "" && rev.Counter == 0 {
+		if semver := internal.SemVerParse(rev.Tag); release && semver != nil && len(semver.Prerelease) > 0 {
+			return nil
+		}
 		return fmt.Errorf("HEAD is already tagged %s", rev.Tag)
 	}
 	return nil
@@ -86,4 +99,5 @@ func checkTaggable(rev *internal.GitRevision) error {
 
 func init() {
 	rootCmd.AddCommand(tagCmd)
+	tagCmd.Flags().BoolVar(&release, "release", false, "Tag a final release (vX.Y.Z) instead of a release candidate (vX.Y.Z-rcN)")
 }

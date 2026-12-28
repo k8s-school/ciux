@@ -33,7 +33,8 @@ type Git struct {
 	LocalBranch string
 }
 
-// GitSemverTagMap ...
+// GitSemverTagMap returns the semver annotated tag of each tagged commit, the
+// highest version if there are several
 func GitSemverTagMap(repo git.Repository) (*map[plumbing.Hash]*plumbing.Reference, error) {
 	tagIter, err := repo.Tags()
 	if err != nil {
@@ -44,13 +45,17 @@ func GitSemverTagMap(repo git.Repository) (*map[plumbing.Hash]*plumbing.Referenc
 		obj, err := repo.TagObject(r.Hash())
 		switch err {
 		case nil:
-			if SemVerParse(r.Name().Short()) == nil {
+			version := SemVerParse(r.Name().Short())
+			if version == nil {
 				// Filter out tags that are not semver
 				return nil
 			}
 			c, err := obj.Commit()
 			if err != nil {
 				return err
+			}
+			if other, found := tagMap[c.Hash]; found && version.Less(*SemVerParse(other.Name().Short())) {
+				return nil
 			}
 			tagMap[c.Hash] = r
 		case plumbing.ErrObjectNotFound:
