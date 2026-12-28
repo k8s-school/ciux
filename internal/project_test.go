@@ -360,7 +360,7 @@ func TestGetImageNameFinkBroker(t *testing.T) {
 		Hash: plumbing.NewHash(hash),
 	})
 	require.NoError(err)
-	err = project.GetImageName("no-science", false)
+	err = project.GetImageName("noscience", false)
 	require.NoError(err)
 	image := project.Image
 	t.Logf("Image %s:", image)
