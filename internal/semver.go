@@ -28,6 +28,29 @@ func (v SemVer) Equal(v2 SemVer) bool {
 		equalStringSlice(v.BuildMetadata, v2.BuildMetadata)
 }
 
+// Less returns true if v is an older version than v2: a release is newer than
+// its release candidates, which are ordered by number
+func (v SemVer) Less(v2 SemVer) bool {
+	if v.Major != v2.Major {
+		return v.Major < v2.Major
+	}
+	if v.Minor != v2.Minor {
+		return v.Minor < v2.Minor
+	}
+	if v.Patch != v2.Patch {
+		return v.Patch < v2.Patch
+	}
+	if len(v.Prerelease) == 0 || len(v2.Prerelease) == 0 {
+		return len(v.Prerelease) > 0 && len(v2.Prerelease) == 0
+	}
+	rc, err := v.ParseReleaseCandidate()
+	rc2, err2 := v2.ParseReleaseCandidate()
+	if err == nil && err2 == nil {
+		return rc < rc2
+	}
+	return strings.Join(v.Prerelease, ".") < strings.Join(v2.Prerelease, ".")
+}
+
 // String ...
 func (v SemVer) String() string {
 	str := fmt.Sprintf("%s%d.%d.%d", v.Prefix, v.Major, v.Minor, v.Patch)

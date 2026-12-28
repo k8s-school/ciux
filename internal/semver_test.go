@@ -81,3 +81,13 @@ func TestSemVerGetReleaseCandidateNum(t *testing.T) {
 	// Test case for empty prerelease slice
 	test(SemVer{}, -1, nil)
 }
+
+func TestSemVerLess(t *testing.T) {
+	// From the lowest to the highest
+	tags := []string{"v0.9.9", "v1.0.0-beta", "v1.0.0-rc2", "v1.0.0-rc10", "v1.0.0", "v1.0.1-rc0", "v1.0.10", "v1.1.0", "v2.0.0"}
+	for i, a := range tags {
+		for j, b := range tags {
+			assert.Equal(t, i < j, SemVerParse(a).Less(*SemVerParse(b)), "%s < %s", a, b)
+		}
+	}
+}

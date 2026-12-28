@@ -242,3 +242,15 @@ You would then repeat this process for `repo2` and `repo3`.
 Now, when you trigger a build in the CI system, it will look for a branch called `my-feature-branch` in all three repositories and use that branch for the build.
 
 However, if you had only created the `my-feature-branch` branch in `repo1` and `repo2`, but not in `repo3`, then the CI system would use the `main` or `master` branch of `repo3` for the build. This is because the CI system needs to have a common baseline to build against, and if there is no branch with the same name in all repositories, then it will default to using the `main` or `master` branch.
+
+### Tagging a release
+
+`ciux tag` computes the next version, creates an annotated tag on `HEAD` and pushes it to `origin`:
+
+| Latest tag   | `ciux tag .`  | `ciux tag --release .` |
+| ------------ | ------------- | ---------------------- |
+| `v1.2.3-rc1` | `v1.2.3-rc2`  | `v1.2.3`               |
+| `v1.2.3`     | `v1.2.4-rc0`  | `v1.2.4`               |
+| none         | `v0.0.1-rc0`  | `v0.0.1`               |
+
+`--release` accepts a commit which already has a release candidate tag. Add `--dry-run` to only print the git commands.

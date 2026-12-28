@@ -597,3 +597,21 @@ func TestGetRoot(t *testing.T) {
 
 	require.True(HasPrefixInBase(root, repoPrefix))
 }
+
+// A release is tagged on the commit of its last release candidate
+func TestGetHeadRevisionSeveralTags(t *testing.T) {
+	require := require.New(t)
+	gitMeta, err := initGitRepo("ciux-git-several-tags-test-")
+	require.NoError(err)
+	root, err := gitMeta.GetRoot()
+	require.NoError(err)
+	defer os.RemoveAll(root)
+
+	commit, _, err := gitMeta.TaggedCommit("first.txt", "first", "v1.0.0-rc9", true, author)
+	require.NoError(err)
+	for _, tag := range []string{"v1.0.0-rc10", "v1.0.0"} {
+		_, err = gitMeta.Repository.CreateTag(tag, *commit, &git.CreateTagOptions{Tagger: &author, Message: tag})
+		require.NoError(err)
+		getHeadRevisionTest(require, gitMeta, tag, 0, commit.String(), false)
+	}
+}

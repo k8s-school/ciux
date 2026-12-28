@@ -42,6 +42,7 @@ func (rev *GitRevision) GetVersion() string {
 	return version
 }
 
+// UpgradeTag returns the next release candidate tag
 func (rev *GitRevision) UpgradeTag() (string, error) {
 	// Get the latest tag
 	tag := rev.Tag
@@ -64,5 +65,26 @@ func (rev *GitRevision) UpgradeTag() (string, error) {
 	} else {
 		semver.Prerelease[0] = fmt.Sprintf("rc%d", rcId+1)
 	}
+	return semver.String(), nil
+}
+
+// ReleaseTag returns the next final release tag: the version of the latest
+// release candidate, or the next patch if the latest tag is a release
+func (rev *GitRevision) ReleaseTag() (string, error) {
+	if rev.Tag == "" {
+		return "v0.0.1", nil
+	}
+	semver := SemVerParse(rev.Tag)
+	if semver == nil {
+		return "", fmt.Errorf("invalid semver tag %s", rev.Tag)
+	}
+	rcId, err := semver.ParseReleaseCandidate()
+	if err != nil {
+		return "", fmt.Errorf("unable to parse release candidate: %v", err)
+	}
+	if rcId == -1 {
+		semver.Patch++
+	}
+	semver.Prerelease = nil
 	return semver.String(), nil
 }

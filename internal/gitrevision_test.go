@@ -109,3 +109,27 @@ func TestUpgradeTag(t *testing.T) {
 		})
 	}
 }
+
+func TestReleaseTag(t *testing.T) {
+	tests := []struct {
+		name     string
+		tag      string
+		expected string
+		wantErr  bool
+	}{
+		{"no_tag", "", "v0.0.1", false},
+		{"after_release", "v1.0.0", "v1.0.1", false},
+		{"after_rc", "v1.0.0-rc2", "v1.0.0", false},
+		{"not_rc", "v1.0.0-beta", "", true},
+		{"invalid", "invalid", "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require := require.New(t)
+			rev := GitRevision{Tag: tt.tag}
+			result, err := rev.ReleaseTag()
+			require.Equal(tt.wantErr, err != nil)
+			require.Equal(tt.expected, result)
+		})
+	}
+}
